@@ -1,0 +1,117 @@
+openapi: 3.0.0
+info:
+  title: AutoCare demo tools
+  version: 1.0.0
+servers:
+  - url: https://REPLACE-WITH-CLOUD-RUN-HOST
+paths:
+  /knowledge:
+    get:
+      operationId: get_business_info
+      description: Retrieve approved fictional opening hours, prices and policies.
+      responses:
+        '200':
+          description: Business facts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  business: {type: string}
+                  opening_hours: {type: string}
+                  prices:
+                    type: object
+                    properties:
+                      mot: {type: string}
+                      interim_service: {type: string}
+                      full_service: {type: string}
+                  policies:
+                    type: array
+                    items: {type: string}
+  /availability:
+    get:
+      operationId: check_availability
+      description: Check available future appointment slots; does not reserve.
+      parameters:
+        - name: service
+          in: query
+          required: true
+          schema: {type: string, enum: [mot, interim_service, full_service]}
+        - name: appointment_date
+          in: query
+          required: true
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Status and available slots
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string}
+                  appointment_date: {type: string, format: date}
+                  available_slots:
+                    type: array
+                    items: {type: string}
+  /bookings:
+    post:
+      operationId: create_booking
+      description: Reserve a fictional workshop appointment ONLY after explicit user confirmation; return success or a business error.
+      parameters:
+        - name: X-Session
+          in: header
+          required: true
+          schema: {type: string}
+          description: Runtime-provided CX session ID, not a verified customer identity.
+          x-ces-session-context: $context.session_id
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [service, appointment_date, appointment_time, registration, customer_name, confirmed]
+              properties:
+                service: {type: string, enum: [mot, interim_service, full_service]}
+                appointment_date: {type: string, format: date}
+                appointment_time: {type: string, description: "24-hour HH:MM"}
+                registration: {type: string}
+                customer_name: {type: string}
+                confirmed: {type: boolean, description: "True only after customer explicitly confirms all details; demo signal, not independent authorization"}
+      responses:
+        '200':
+          description: Reservation result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string}
+                  booking_reference: {type: string}
+                  replayed: {type: boolean}
+  /repairs/status:
+    post:
+      operationId: get_repair_status
+      description: Look up status of a synthetic repair record using both demo identifiers.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reference, registration]
+              properties:
+                reference: {type: string}
+                registration: {type: string}
+      responses:
+        '200':
+          description: Repair status or not found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string}
+                  repair_status: {type: string}
+                  work: {type: string}
